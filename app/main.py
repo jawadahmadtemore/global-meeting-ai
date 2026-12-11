@@ -3,7 +3,7 @@ from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.db.session import init_db
 from app.services.orchestrator import set_bot
-from app.services.tasks import polling_loop, retention_loop
+from app.services.tasks import polling_loop, retention_loop, schedule_loop, reminder_loop
 
 log = logging.getLogger(__name__)
 
@@ -34,9 +34,10 @@ async def amain():
         log.info("Running alembic upgrade head")
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=False)
     await init_db()
-    tasks = [asyncio.create_task(retention_loop())]
+    tasks = [asyncio.create_task(retention_loop()), asyncio.create_task(reminder_loop())]
     if s.run_mode in ("bot", "combined"):
         tasks.append(asyncio.create_task(polling_loop()))
+        tasks.append(asyncio.create_task(schedule_loop()))
         tasks.append(asyncio.create_task(run_bot()))
     if s.run_mode in ("api", "combined"):
         tasks.append(asyncio.create_task(run_api()))

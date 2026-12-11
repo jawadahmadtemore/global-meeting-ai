@@ -24,7 +24,9 @@ def do_run(connection):
 async def run_migrations_online():
     cfg = config.get_section(config.config_ini_section, {})
     cfg["sqlalchemy.url"] = get_url()
-    engine = async_engine_from_config(cfg, prefix="sqlalchemy.", poolclass=pool.NullPool)
+    connect_args = {"ssl": True} if get_settings().database_ssl else {}
+    engine = async_engine_from_config(cfg, prefix="sqlalchemy.", poolclass=pool.NullPool,
+                                      connect_args=connect_args)
     async with engine.connect() as conn:
         await conn.run_sync(do_run)
     await engine.dispose()

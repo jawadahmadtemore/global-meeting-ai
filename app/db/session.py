@@ -8,6 +8,8 @@ def get_engine():
     if _engine is None:
         s = get_settings()
         kw = {"echo": False, "pool_pre_ping": True}
+        if s.database_ssl and s.database_url.startswith("postgresql"):
+            kw["connect_args"] = {"ssl": True}
         if s.database_url.startswith("sqlite"):
             kw.pop("pool_pre_ping")
         _engine = create_async_engine(s.database_url, **kw)

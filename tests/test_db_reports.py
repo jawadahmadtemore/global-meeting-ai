@@ -11,7 +11,7 @@ async def test_db_crud_and_reports():
     eng = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with eng.begin() as c: await c.run_sync(Base.metadata.create_all)
     maker = async_sessionmaker(eng, expire_on_commit=False)
-    tg = types.SimpleNamespace(id=42, username="jawad", first_name="Jawad")
+    tg = types.SimpleNamespace(id=42, username="testuser", first_name="Test")
     async with maker() as s:
         u = await repo.get_or_create_user(s, tg)
         m = await repo.create_meeting(s, u, "zoom", "https://zoom.us/j/1", "Test", True, "ps")

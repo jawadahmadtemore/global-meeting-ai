@@ -3,7 +3,9 @@ from app.core.config import get_settings
 from app.db.session import session_maker
 from app.db import repositories as repo
 from app.services.meeting.recall import RecallProvider
-from app.services.ai.analysis import analyze_transcript, format_transcript, AIError
+from app.services.ai.analysis import analyze_with_provider, format_transcript, AIError
+from app.services.meeting.base import MeetingNotConfigured, MeetingProviderError
+from app.core.i18n import t as _t
 
 log = logging.getLogger(__name__)
 _bot = None
@@ -30,7 +32,7 @@ async def finalize_meeting(meeting_id: int):
         user = (await session.execute(select(User).where(User.id == m.user_id))).scalar_one()
         transcript = format_transcript(m.segments)
         try:
-            analysis = await analyze_transcript(s.openai_api_key, s.openai_chat_model, transcript, m.language, "final")
+            analysis = await analyze_with_provider(s, transcript, m.language, "final")
             await repo.save_summary(session, m.id, "final", m.language, analysis)
             m.status = "done"
         except AIError as e:
@@ -53,9 +55,35 @@ async def live_summary(meeting_id: int):
         user = (await session.execute(select(User).where(User.id == m.user_id))).scalar_one()
         transcript = format_transcript(m.segments[-200:])
         try:
-            analysis = await analyze_transcript(s.openai_api_key, s.openai_chat_model, transcript, m.language, "live")
+            analysis = await analyze_with_provider(s, transcript, m.language, "live")
         except AIError as e:
             log.warning("live summary failed: %s", e); return
         await repo.save_summary(session, m.id, "live", m.language, analysis)
         await session.commit(); tid = user.telegram_id
     await notify(tid, f"📝 Live notes\n{analysis.get('summary','')}")
+
+
+async def start_live_meeting(user, platform: str, url: str, title: str = ""):
+    """Create meeting record and ask provider agent to join.
+    Returns (meeting_id, bot_or_none, error_or_none). Never fakes a join."""
+    from app.core.url_validation import platform_label
+    s = get_settings()
+    async with session_maker()() as session:
+        m = await repo.create_meeting(session, user, platform, url,
+                                      title or f"{platform_label(platform)} meeting", True, user.language)
+        await repo.audit(session, user.telegram_id, "meeting_create", f"meeting={m.id} platform={platform}")
+        await session.commit(); mid = m.id
+    webhook = f"{s.public_base_url.rstrip('/')}/webhooks/recall" if s.public_base_url else ""
+    try:
+        bot = await get_provider().create_bot(url, s.bot_name_in_meeting, webhook)
+    except (MeetingNotConfigured, MeetingProviderError) as e:
+        async with session_maker()() as session:
+            m = await repo.get_meeting(session, mid)
+            if m:
+                m.status = "failed"; m.error_message = str(e); await session.commit()
+        return mid, None, e
+    async with session_maker()() as session:
+        m = await repo.get_meeting(session, mid)
+        m.provider = "recall"; m.provider_bot_id = bot.id; m.status = bot.status
+        await session.commit()
+    return mid, bot, None

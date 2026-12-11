@@ -52,6 +52,39 @@ async def _chat(api_key, model, system, user):
     except Exception as e: raise AIError(f"OpenAI request failed: {e}") from e
     return resp.choices[0].message.content or ""
 
+async def chat_with_provider(settings, system: str, user: str) -> str:
+    """Chat via configured provider (Gemini free tier or OpenAI)."""
+    provider = settings.resolved_ai_provider
+    if provider == "gemini":
+        from app.services.ai.gemini import gemini_chat, GeminiError
+        try:
+            return await gemini_chat(settings.gemini_key, settings.gemini_model, system, user)
+        except GeminiError as e:
+            raise AIError(str(e)) from e
+    if provider == "openai":
+        return await _chat(settings.openai_api_key, settings.openai_chat_model, system, user)
+    raise AIError("AI is not configured. Set GOOGLE_API_KEY (free Gemini, aistudio.google.com) or OPENAI_API_KEY.")
+
+def _analysis_system(language: str) -> str:
+    lang = language_name(language)
+    return (f"You are a professional meeting analyst. Reply ONLY with valid JSON in {lang}: "
+      '{"summary":"...","decisions":["..."],"tasks":[{"task":"...","owner":"...","deadline":"..."}],'
+      '"questions":["..."],"key_points":["..."]}. Extract only what was actually said; do not invent owners/deadlines. '
+      'Write deadlines as YYYY-MM-DD when a date is known.')
+
+async def analyze_with_provider(settings, transcript: str, language="ps", kind="final") -> dict:
+    if not transcript.strip():
+        return {"summary": "No speech was transcribed.", "decisions": [], "tasks": [], "questions": [], "key_points": []}
+    raw = await chat_with_provider(settings, _analysis_system(language),
+                                   f"Meeting transcript ({kind}):\n\n{transcript[:60000]}")
+    return parse_analysis_json(raw)
+
+async def translate_with_provider(settings, text: str, target_language: str) -> str:
+    return await chat_with_provider(
+        settings,
+        f"Translate accurately into {language_name(target_language)}. Keep structure. Reply only with the translation.",
+        text[:60000])
+
 async def analyze_transcript(api_key, model, transcript: str, language="en", kind="final") -> dict:
     if not transcript.strip():
         return {"summary": "No speech was transcribed.", "decisions": [], "tasks": [], "questions": [], "key_points": []}

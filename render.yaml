@@ -1,8 +1,10 @@
 # Render Blueprint. WARNING: Background Workers are PAID (~$7/mo).
 # Free path: use ONLY the web service (RUN_MODE=combined) — it sleeps after
 # ~15 min idle on free tier, so the bot may be slow to wake.
-# Also: Render free tier allows ONE free Postgres. If you already used it
-# (e.g. another-project-db), delete/upgrade or pay for another database.
+# Also: Render free tier allows ONE free Postgres per account. If already
+# used, use a FREE Neon database instead (neon.tech): create project,
+# copy its connection string, set it as DATABASE_URL below (sync:false),
+# and delete the databases: block + fromDatabase lines.
 databases:
   - name: global-meeting-ai-db
     databaseName: global_meeting_ai
@@ -27,6 +29,12 @@ services:
         sync: false
       - key: ALLOWED_TELEGRAM_IDS
         sync: false
+      - key: AI_PROVIDER
+        value: auto
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
       - key: OPENAI_API_KEY
         sync: false
       - key: RECALL_API_KEY
@@ -52,6 +60,12 @@ services:
         sync: false
       - key: ADMIN_TELEGRAM_IDS
         sync: false
+      - key: AI_PROVIDER
+        value: auto
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
       - key: OPENAI_API_KEY
         sync: false
       - key: RECALL_API_KEY

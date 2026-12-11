@@ -12,7 +12,7 @@ class User(Base):
     telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
     username: Mapped[str] = mapped_column(String(128), default="")
     first_name: Mapped[str] = mapped_column(String(128), default="")
-    language: Mapped[str] = mapped_column(String(16), default="en")
+    language: Mapped[str] = mapped_column(String(16), default="ps")
     summary_interval_minutes: Mapped[int] = mapped_column(Integer, default=5)
     retention_days: Mapped[int] = mapped_column(Integer, default=90)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -75,7 +75,25 @@ class ActionItem(Base):
     owner: Mapped[str] = mapped_column(String(128), default="")
     deadline: Mapped[str] = mapped_column(String(128), default="")
     done: Mapped[bool] = mapped_column(Boolean, default=False)
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     meeting = relationship("Meeting", back_populates="action_items")
+
+class ScheduledMeeting(Base):
+    __tablename__ = "scheduled_meetings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    platform: Mapped[str] = mapped_column(String(32))
+    meeting_url: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(String(256), default="Scheduled meeting")
+    scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    consent_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", index=True)
+    # pending|started|failed|cancelled
+    meeting_id: Mapped[int | None] = mapped_column(ForeignKey("meetings.id", ondelete="SET NULL"), nullable=True)
+    error_message: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    user = relationship("User")
 
 class AuditLog(Base):
     __tablename__ = "audit_logs"
