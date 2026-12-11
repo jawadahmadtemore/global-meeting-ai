@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Meeting {{ detail.meeting.id }}{% endblock %}
+{% block content %}
+{% set m = detail.meeting %}
+<h1>Meeting #{{ m.id }} — {{ m.title }}</h1>
+<div class="card">
+<table>
+<tr><th>Status</th><td><span class="badge">{{ m.status }}</span></td><th>Platform</th><td>{{ m.platform }}</td></tr>
+<tr><th>User</th><td>{% if m.user %}<a href="/admin/users/{{ m.user.id }}">{{ m.user.first_name }} (@{{ m.user.username }})</a>{% else %}{{ m.user_id }}{% endif %}</td><th>Provider</th><td>{{ m.provider or '—' }}</td></tr>
+<tr><th>Meeting URL</th><td colspan="3" class="small">{{ m.meeting_url }}</td></tr>
+<tr><th>Language</th><td>{{ m.language }}{% if m.detected_language %} (detected: {{ m.detected_language }}){% endif %}</td><th>Consent</th><td>{{ 'yes' if m.consent_confirmed else 'no' }}</td></tr>
+<tr><th>Started</th><td>{{ m.started_at or '—' }}</td><th>Ended</th><td>{{ m.ended_at or '—' }}</td></tr>
+<tr><th>Duration (min)</th><td>{{ m.duration_minutes }}</td><th>Created</th><td>{{ m.created_at }}</td></tr>
+{% if m.error_message %}<tr><th>Error</th><td colspan="3">{{ m.error_message }}</td></tr>{% endif %}
+</table>
+<p>
+{% if 'meetings.export' in perms %}
+  <a class="btn ghost" href="/admin/meetings/{{ m.id }}/export/txt">Download TXT</a>
+  <a class="btn ghost" href="/admin/meetings/{{ m.id }}/export/pdf">Download PDF</a>
+  <a class="btn ghost" href="/admin/meetings/{{ m.id }}/export/docx">Download DOCX</a>
+{% endif %}
+{% if 'meetings.cancel' in perms and m.status in ['created','joining','in_call','recording','processing'] %}
+<form class="inline" method="post" action="/admin/meetings/{{ m.id }}/cancel" onsubmit="return confirm('Cancel this meeting agent?')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="danger">Cancel agent</button>
+</form>
+{% endif %}
+{% if 'meetings.retry' in perms and m.status in ['failed','cancelled'] %}
+<form class="inline" method="post" action="/admin/meetings/{{ m.id }}/retry">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit">Retry processing</button>
+</form>
+{% endif %}
+</p>
+</div>
+
+{% if detail.participants or detail.speakers %}
+<div class="card"><h2>Participants &amp; speakers</h2>
+<ul>{% for p in detail.participants %}<li>{{ p.name }} ({{ p.role }}) {{ p.joined_at or '' }} – {{ p.left_at or '' }}</li>{% endfor %}
+{% for s in detail.speakers %}<li>Speaker: {{ s.name }} {{ s.label }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+{% for s in detail.summaries %}
+<div class="card"><h2>Summary ({{ s.obj.kind }}, {{ s.obj.language }})</h2>
+<p>{{ s.obj.content }}</p>
+{% if s.key_points %}<h3>Key points</h3><ul>{% for x in s.key_points %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+{% if s.decisions %}<h3>Decisions</h3><ul>{% for x in s.decisions %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+{% if s.questions %}<h3>Questions</h3><ul>{% for x in s.questions %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+{% for key, value in s.extra.items() %}
+<h3>{{ key }}</h3>
+{% if value is string %}<p>{{ value }}</p>
+{% elif value is iterable %}<ul>{% for x in value %}<li>{{ x }}</li>{% endfor %}</ul>
+{% else %}<p>{{ value }}</p>{% endif %}
+{% endfor %}
+</div>
+{% endfor %}
+
+<div class="card"><h2>Action items</h2>
+<table><tr><th>Task</th><th>Owner</th><th>Deadline</th><th>Done</th></tr>
+{% for t in m.action_items %}<tr><td>{{ t.task }}</td><td>{{ t.owner }}</td><td>{{ t.deadline }}{% if t.deadline_at %} ({{ t.deadline_at }}){% endif %}</td><td>{{ 'yes' if t.done else 'no' }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No action items.</td></tr>{% endfor %}
+</table></div>
+
+<div class="card"><h2>Transcript ({{ m.segments|length }} segments)</h2>
+{% for seg in m.segments %}<p><span class="muted small">[{{ seg.start_seconds }}s]</span> <strong>{{ seg.speaker }}:</strong> {{ seg.text }}</p>
+{% else %}<p class="muted">No transcript segments.</p>{% endfor %}
+</div>
+{% endblock %}

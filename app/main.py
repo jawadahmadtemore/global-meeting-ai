@@ -32,8 +32,17 @@ async def amain():
     log.info("GLOBAL MEETING AI starting mode=%s env=%s config=%s", s.run_mode, s.environment, s.config_status())
     if s.run_migrations:
         log.info("Running alembic upgrade head")
-        subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=False)
+        # Fail loudly: a broken migration must stop startup, never be swallowed.
+        subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
     await init_db()
+    from app.db.session import session_maker
+    from app.services.limits import seed_plans
+    from app.services.settings_service import seed_defaults
+    async with session_maker()() as _s:
+        await seed_plans(_s); await seed_defaults(_s); await _s.commit()
+    if s.run_mode in ("bot", "combined"):
+        log.warning("Telegram POLLING active in this process (RUN_MODE=%s). "
+                    "Never run a second polling instance with the same bot token.", s.run_mode)
     tasks = [asyncio.create_task(retention_loop()), asyncio.create_task(reminder_loop())]
     if s.run_mode in ("bot", "combined"):
         tasks.append(asyncio.create_task(polling_loop()))
@@ -41,8 +50,6 @@ async def amain():
         tasks.append(asyncio.create_task(run_bot()))
     if s.run_mode in ("api", "combined"):
         tasks.append(asyncio.create_task(run_api()))
-    if s.run_mode not in ("bot", "api", "combined"):
-        raise RuntimeError(f"Invalid RUN_MODE={s.run_mode} (use bot|api|combined)")
     done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
     for t in pending: t.cancel()
     for t in done:

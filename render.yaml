@@ -1,4 +1,8 @@
-# Render Blueprint. WARNING: Background Workers are PAID (~$7/mo).
+# Render Blueprint — v2.0. DEFAULT (free): ONLY the web service below with
+# RUN_MODE=combined (bot polling + API + /admin panel in one process).
+# WARNING: Background Workers are PAID (~$7/mo). NEVER run the worker AND
+# combined web together: two Telegram polling instances with one token conflict.
+# Paid split: web RUN_MODE=api + worker RUN_MODE=bot (edit values before apply).
 # Free path: use ONLY the web service (RUN_MODE=combined) — it sleeps after
 # ~15 min idle on free tier, so the bot may be slow to wake.
 # Also: Render free tier allows ONE free Postgres per account. If already
@@ -43,6 +47,14 @@ services:
         sync: false
       - key: PUBLIC_BASE_URL
         sync: false
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_INITIAL_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: DEFAULT_LANGUAGE
+        value: ps
   # Optional paid worker (delete this block if you do not want to pay).
   # If you use it, set web RUN_MODE=api and worker RUN_MODE=bot.
   - type: worker

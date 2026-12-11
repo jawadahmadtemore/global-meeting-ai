@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Admins{% endblock %}
+{% block content %}
+<h1>Admin accounts</h1>
+<div class="card">
+<table><tr><th>ID</th><th>Username</th><th>Role</th><th>Active</th><th>Failed logins</th><th>Locked until</th><th>Last login</th><th>Actions</th></tr>
+{% for a in admins %}<tr>
+<td>{{ a.id }}</td><td>{{ a.username }}</td><td>{{ a.role }}</td>
+<td><span class="badge {% if a.is_active %}ok{% else %}bad{% endif %}">{{ 'yes' if a.is_active else 'no' }}</span></td>
+<td>{{ a.failed_logins }}</td><td class="small">{{ a.locked_until or '—' }}</td><td class="small">{{ a.last_login_at or '—' }}</td>
+<td>
+{% if a.is_active %}
+<form class="inline" method="post" action="/admin/admins/{{ a.id }}/deactivate" onsubmit="return confirm('Deactivate {{ a.username }}?')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="ghost">Deactivate</button></form>
+{% else %}
+<form class="inline" method="post" action="/admin/admins/{{ a.id }}/activate">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="ghost">Activate</button></form>
+{% endif %}
+<form method="post" action="/admin/admins/{{ a.id }}/reset-password" style="margin-top:.4rem">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input name="new_password" type="password" placeholder="New password (min 10 chars)" autocomplete="new-password">
+  <button type="submit" class="ghost">Reset password</button>
+</form>
+</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No admin accounts.</td></tr>{% endfor %}
+</table></div>
+<div class="card"><h2>Create admin</h2>
+<form method="post" action="/admin/admins/create">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Username<input name="username" required autocomplete="off"></label>
+  <label>Password (min 10 characters)<input name="password" type="password" required autocomplete="new-password"></label>
+  <label>Role<select name="role">
+    {% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+  </select></label>
+  <button type="submit">Create admin</button>
+</form></div>
+{% endblock %}

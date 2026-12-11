@@ -18,8 +18,8 @@ async def get_or_create_user(session, tg_user, default_language="en", summary_in
 async def get_user_by_telegram(session, tid):
     return (await session.execute(select(User).where(User.telegram_id == tid))).scalar_one_or_none()
 
-async def audit(session, tid, action, detail=""):
-    session.add(AuditLog(telegram_id=tid or 0, action=action, detail=str(detail)[:2000]))
+async def audit(session, tid, action, detail="", actor="", ip=""):
+    session.add(AuditLog(telegram_id=tid or 0, action=action, detail=str(detail)[:2000], actor=actor or "", ip=ip or ""))
 
 async def create_meeting(session, user, platform, url, title, consent, language):
     m = Meeting(user_id=user.id, platform=platform, meeting_url=url, title=title or "Meeting",
@@ -36,12 +36,12 @@ async def get_meeting_by_provider(session, provider_bot_id):
     return (await session.execute(select(Meeting).where(Meeting.provider_bot_id == provider_bot_id)
         .options(selectinload(Meeting.segments), selectinload(Meeting.user)))).scalar_one_or_none()
 
-async def list_meetings(session, user_id, limit=20, query=""):
+async def list_meetings(session, user_id, limit=20, query="", offset=0):
     q = select(Meeting).where(Meeting.user_id == user_id)
     if query:
         like = f"%{query}%"
         q = q.where(or_(Meeting.title.ilike(like), Meeting.platform.ilike(like), Meeting.status.ilike(like)))
-    q = q.order_by(Meeting.created_at.desc()).limit(limit)
+    q = q.order_by(Meeting.created_at.desc()).limit(limit).offset(max(0, offset))
     return list((await session.execute(q)).scalars().all())
 
 async def active_meetings(session):
@@ -58,7 +58,10 @@ async def save_summary(session, meeting_id, kind, language, analysis: dict):
     s = Summary(meeting_id=meeting_id, kind=kind, language=language, content=analysis.get("summary", ""),
                 decisions_json=json.dumps(analysis.get("decisions", []), ensure_ascii=False),
                 questions_json=json.dumps(analysis.get("questions", []), ensure_ascii=False),
-                key_points_json=json.dumps(analysis.get("key_points", []), ensure_ascii=False))
+                key_points_json=json.dumps(analysis.get("key_points", []), ensure_ascii=False),
+                extra_json=json.dumps({k: analysis.get(k, [] if k != "executive_summary" else "")
+                                       for k in ("executive_summary", "risks", "unresolved_issues", "follow_up", "qa")},
+                                      ensure_ascii=False))
     session.add(s)
     if kind == "final":
         await session.execute(delete(ActionItem).where(ActionItem.meeting_id == meeting_id))
@@ -157,3 +160,11 @@ async def due_reminders(session, now, hours_before=24):
                 ActionItem.deadline_at <= window_end,
                 ActionItem.deadline_at >= now - timedelta(days=1)))
     return list((await session.execute(q)).all())
+
+
+async def count_meetings(session, user_id, query=""):
+    q = select(func.count(Meeting.id)).where(Meeting.user_id == user_id)
+    if query:
+        like = f"%{query}%"
+        q = q.where(or_(Meeting.title.ilike(like), Meeting.platform.ilike(like), Meeting.status.ilike(like)))
+    return (await session.execute(q)).scalar() or 0

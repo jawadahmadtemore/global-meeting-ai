@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Overview</h1>
+<p>Database: {% if stats.db_ok %}<span class="badge ok">OK</span>{% else %}<span class="badge bad">ERROR</span>{% endif %}</p>
+<div class="grid">
+  <div class="stat"><div class="num">{{ stats.users_total }}</div><div class="lbl">Users total</div></div>
+  <div class="stat"><div class="num">{{ stats.users_active_30d }}</div><div class="lbl">Users active (30d)</div></div>
+  <div class="stat"><div class="num">{{ stats.users_blocked }}</div><div class="lbl">Users blocked</div></div>
+  <div class="stat"><div class="num">{{ stats.meetings_total }}</div><div class="lbl">Meetings total</div></div>
+  <div class="stat"><div class="num">{{ stats.meetings_live }}</div><div class="lbl">Meetings live</div></div>
+  <div class="stat"><div class="num">{{ stats.meetings_completed }}</div><div class="lbl">Meetings completed</div></div>
+  <div class="stat"><div class="num">{{ stats.meetings_failed }}</div><div class="lbl">Meetings failed</div></div>
+  <div class="stat"><div class="num">{{ stats.transcription_minutes }}</div><div class="lbl">Transcription minutes</div></div>
+  <div class="stat"><div class="num">${{ stats.estimated_cost_month_usd }}</div><div class="lbl">Est. API cost this month</div></div>
+</div>
+<div class="card"><h2>API usage this month (by provider)</h2>
+{% if stats.usage_by_provider %}
+<table><tr><th>Provider</th><th>Calls</th><th>Minutes</th><th>Tokens</th><th>Cost USD</th></tr>
+{% for u in stats.usage_by_provider %}<tr><td>{{ u.provider }}</td><td>{{ u.calls }}</td><td>{{ u.minutes }}</td><td>{{ u.tokens }}</td><td>{{ u.cost_usd }}</td></tr>{% endfor %}
+</table>{% else %}<p class="muted">No API usage recorded this month.</p>{% endif %}
+</div>
+<div class="card"><h2>Recent meetings</h2>
+<table><tr><th>ID</th><th>Title</th><th>Platform</th><th>Status</th><th>User</th><th>Created</th></tr>
+{% for m in stats.recent_meetings %}<tr><td><a href="/admin/meetings/{{ m.id }}">{{ m.id }}</a></td><td>{{ m.title }}</td><td>{{ m.platform }}</td><td><span class="badge">{{ m.status }}</span></td><td>{{ m.user.first_name if m.user else m.user_id }}</td><td class="small">{{ m.created_at }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No meetings yet.</td></tr>{% endfor %}
+</table></div>
+<div class="card"><h2>Recent activity</h2>
+<table><tr><th>When</th><th>Actor</th><th>Action</th><th>Detail</th></tr>
+{% for a in stats.recent_audit %}<tr><td class="small">{{ a.created_at }}</td><td>{{ a.actor or a.telegram_id }}</td><td>{{ a.action }}</td><td class="small">{{ a.detail }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No activity yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

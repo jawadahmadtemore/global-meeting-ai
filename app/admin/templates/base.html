@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Admin{% endblock %} · GLOBAL MEETING AI</title>
+{% block head %}{% endblock %}
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--panel2:#16213a;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--border:#334155}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+header{background:var(--panel2);border-bottom:1px solid var(--border);padding:.6rem 1rem;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center}
+header .brand{font-weight:700;margin-right:auto}
+nav{display:flex;flex-wrap:wrap;gap:.35rem}
+nav a,nav button{padding:.35rem .6rem;border:1px solid var(--border);border-radius:.5rem;background:var(--panel);color:var(--text);font-size:.9rem;cursor:pointer}
+nav a.active{border-color:var(--accent);color:var(--accent)}
+main{max-width:1100px;margin:0 auto;padding:1rem}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:.75rem;padding:1rem;margin-bottom:1rem;overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin-bottom:1rem}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:.75rem;padding:.9rem}
+.stat .num{font-size:1.6rem;font-weight:700}.stat .lbl{color:var(--muted);font-size:.85rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:.45rem .5rem;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;word-break:break-word}
+th{color:var(--muted);font-weight:600}
+.badge{display:inline-block;padding:.1rem .5rem;border-radius:1rem;border:1px solid var(--border);font-size:.8rem}
+.badge.ok{color:var(--ok);border-color:var(--ok)}.badge.warn{color:var(--warn);border-color:var(--warn)}.badge.bad{color:var(--bad);border-color:var(--bad)}
+input,select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:.5rem;padding:.5rem;width:100%;margin:.2rem 0 .7rem}
+input[type=checkbox]{width:auto}
+label{font-size:.9rem;color:var(--muted)}
+button,.btn{display:inline-block;background:var(--accent);color:#082f49;border:0;border-radius:.5rem;padding:.5rem .9rem;font-weight:600;cursor:pointer;font-size:.92rem}
+button.danger,.btn.danger{background:var(--bad);color:#450a0a}
+button.ghost,.btn.ghost{background:var(--panel);color:var(--text);border:1px solid var(--border)}
+form.inline{display:inline}form.inline button{padding:.3rem .6rem}
+.filters{display:flex;flex-wrap:wrap;gap:.5rem;align-items:end}.filters>div{flex:1 1 140px}
+.msg{background:#064e3b;border:1px solid var(--ok);border-radius:.5rem;padding:.6rem .9rem;margin-bottom:1rem}
+.err{background:#450a0a;border:1px solid var(--bad);border-radius:.5rem;padding:.6rem .9rem;margin-bottom:1rem}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);padding:.7rem;border-radius:.5rem;border:1px solid var(--border)}
+.pager{display:flex;gap:.5rem;align-items:center;margin-top:.7rem}
+.login-wrap{max-width:420px;margin:8vh auto;padding:1rem}
+@media(max-width:640px){main{padding:.6rem}table{font-size:.85rem}th,td{padding:.35rem}.stat .num{font-size:1.3rem}}
+</style>
+</head>
+<body>
+{% if admin %}
+<header>
+  <div class="brand">GLOBAL MEETING AI · Admin</div>
+  <nav>
+    <a href="/admin" class="{% if active=='dashboard' %}active{% endif %}">Overview</a>
+    {% if 'users.view' in perms %}<a href="/admin/users" class="{% if active=='users' %}active{% endif %}">Users</a>{% endif %}
+    {% if 'meetings.view' in perms %}<a href="/admin/meetings" class="{% if active=='meetings' %}active{% endif %}">Meetings</a>{% endif %}
+    {% if 'live.view' in perms %}<a href="/admin/live" class="{% if active=='live' %}active{% endif %}">Live</a>{% endif %}
+    {% if 'services.view' in perms %}<a href="/admin/services" class="{% if active=='services' %}active{% endif %}">Services</a>{% endif %}
+    {% if 'settings.view' in perms %}<a href="/admin/settings" class="{% if active=='settings' %}active{% endif %}">Settings</a>{% endif %}
+    {% if 'audit.view' in perms %}<a href="/admin/audit" class="{% if active=='audit' %}active{% endif %}">Audit</a>{% endif %}
+    {% if 'backup.view' in perms %}<a href="/admin/backup" class="{% if active=='backup' %}active{% endif %}">Backup</a>{% endif %}
+    {% if 'admins.manage' in perms %}<a href="/admin/admins" class="{% if active=='admins' %}active{% endif %}">Admins</a>{% endif %}
+    <span class="badge">{{ admin.username }} · {{ admin.role }}</span>
+    <form class="inline" method="post" action="/admin/logout">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="ghost">Logout</button>
+    </form>
+  </nav>
+</header>
+{% endif %}
+<main>
+{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

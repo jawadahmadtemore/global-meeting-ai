@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <div class="card">
+    <h1>GLOBAL MEETING AI</h1>
+    <p class="muted">Admin Panel login</p>
+    {% if setup_needed %}
+    <div class="err">
+      <strong>Setup required.</strong> No admin account exists yet and no
+      bootstrap credentials are configured. Set these environment variables
+      on the server, then restart / redeploy:
+      <pre>ADMIN_USERNAME=YOUR_ADMIN_USERNAME
+ADMIN_INITIAL_PASSWORD=YOUR_STRONG_PASSWORD
+SESSION_SECRET=YOUR_LONG_RANDOM_SECRET</pre>
+      The first login creates the super_admin account. There is no default password.
+    </div>
+    {% endif %}
+    <form method="post" action="/admin/login">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Username<input name="username" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" style="width:100%">Login</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

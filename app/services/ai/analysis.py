@@ -5,7 +5,7 @@ class AIError(Exception): pass
 
 def parse_analysis_json(raw: str) -> dict:
     """Robustly parse model JSON; fall back to summary-only."""
-    empty = {"summary": "", "decisions": [], "tasks": [], "questions": [], "key_points": []}
+    empty = {"summary": "", "executive_summary": "", "decisions": [], "tasks": [], "questions": [], "key_points": [], "risks": [], "unresolved_issues": [], "follow_up": [], "qa": []}
     if not raw: return empty
     text = raw.strip()
     m = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
@@ -15,13 +15,19 @@ def parse_analysis_json(raw: str) -> dict:
         try:
             data = json.loads(text[start:end+1])
             out = dict(empty); out["summary"] = str(data.get("summary", ""))
-            for k in ("decisions", "questions", "key_points"):
+            out["executive_summary"] = str(data.get("executive_summary", ""))
+            for k in ("decisions", "questions", "key_points", "risks", "unresolved_issues", "follow_up"):
                 v = data.get(k, []); out[k] = [str(x) for x in v] if isinstance(v, list) else [str(v)]
             tasks = []
             for t in data.get("tasks", []) if isinstance(data.get("tasks", []), list) else []:
                 if isinstance(t, dict): tasks.append({"task": str(t.get("task", "")), "owner": str(t.get("owner", "")), "deadline": str(t.get("deadline", ""))})
                 elif str(t).strip(): tasks.append({"task": str(t), "owner": "", "deadline": ""})
             out["tasks"] = [t for t in tasks if t["task"]]
+            qa = []
+            for item in data.get("qa", []) if isinstance(data.get("qa", []), list) else []:
+                if isinstance(item, dict) and item.get("question"):
+                    qa.append({"question": str(item["question"]), "answer": str(item.get("answer", ""))})
+            out["qa"] = qa
             return out
         except Exception:
             pass
@@ -68,13 +74,14 @@ async def chat_with_provider(settings, system: str, user: str) -> str:
 def _analysis_system(language: str) -> str:
     lang = language_name(language)
     return (f"You are a professional meeting analyst. Reply ONLY with valid JSON in {lang}: "
-      '{"summary":"...","decisions":["..."],"tasks":[{"task":"...","owner":"...","deadline":"..."}],'
-      '"questions":["..."],"key_points":["..."]}. Extract only what was actually said; do not invent owners/deadlines. '
+      '{"summary":"...","executive_summary":"...","decisions":["..."],"tasks":[{"task":"...","owner":"...","deadline":"..."}],'
+      '"questions":["..."],"key_points":["..."],"risks":["..."],"unresolved_issues":["..."],"follow_up":["..."],'
+      '"qa":[{"question":"...","answer":"..."}]}. Extract only what was actually said; do not invent owners/deadlines. '
       'Write deadlines as YYYY-MM-DD when a date is known.')
 
 async def analyze_with_provider(settings, transcript: str, language="ps", kind="final") -> dict:
     if not transcript.strip():
-        return {"summary": "No speech was transcribed.", "decisions": [], "tasks": [], "questions": [], "key_points": []}
+        return {"summary": "No speech was transcribed.", "executive_summary": "", "decisions": [], "tasks": [], "questions": [], "key_points": [], "risks": [], "unresolved_issues": [], "follow_up": [], "qa": []}
     raw = await chat_with_provider(settings, _analysis_system(language),
                                    f"Meeting transcript ({kind}):\n\n{transcript[:60000]}")
     return parse_analysis_json(raw)
@@ -87,7 +94,7 @@ async def translate_with_provider(settings, text: str, target_language: str) -> 
 
 async def analyze_transcript(api_key, model, transcript: str, language="en", kind="final") -> dict:
     if not transcript.strip():
-        return {"summary": "No speech was transcribed.", "decisions": [], "tasks": [], "questions": [], "key_points": []}
+        return {"summary": "No speech was transcribed.", "executive_summary": "", "decisions": [], "tasks": [], "questions": [], "key_points": [], "risks": [], "unresolved_issues": [], "follow_up": [], "qa": []}
     lang = language_name(language)
     system = (f"You are a professional meeting analyst. Reply ONLY with valid JSON in {lang}: "
       '{"summary":"...","decisions":["..."],"tasks":[{"task":"...","owner":"...","deadline":"..."}],'

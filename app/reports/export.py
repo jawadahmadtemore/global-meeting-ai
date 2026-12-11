@@ -13,6 +13,15 @@ def build_report_text(meeting, summary=None) -> str:
         lines += ["SUMMARY", summary.content or "", "", "KEY POINTS"] + [f"- {x}" for x in _loads(summary.key_points_json)]
         lines += ["", "DECISIONS"] + [f"- {x}" for x in _loads(summary.decisions_json)]
         lines += ["", "QUESTIONS"] + [f"- {x}" for x in _loads(summary.questions_json)]
+        try: extra = json.loads(getattr(summary, "extra_json", "") or "{}")
+        except Exception: extra = {}
+        if extra.get("executive_summary"):
+            lines += ["", "EXECUTIVE SUMMARY", str(extra["executive_summary"])]
+        for title, key in [("RISKS", "risks"), ("UNRESOLVED ISSUES", "unresolved_issues"), ("FOLLOW-UP", "follow_up")]:
+            if extra.get(key):
+                lines += ["", title] + [f"- {x}" for x in extra[key]]
+        if extra.get("qa"):
+            lines += ["", "QUESTIONS AND ANSWERS"] + [f"Q: {i.get('question','')}  A: {i.get('answer','')}" for i in extra["qa"] if isinstance(i, dict)]
     lines += ["", "TASKS"]
     for t in getattr(meeting, "action_items", []) or []:
         lines.append(f"- {t.task}" + (f" (owner: {t.owner})" if t.owner else "") + (f" (deadline: {t.deadline})" if t.deadline else ""))
@@ -63,9 +72,25 @@ def export_pdf(meeting, summary=None) -> bytes:
     doc.build(story); return buf.getvalue()
 
 def export_docx(meeting, summary=None) -> bytes:
+    """DOCX with real RTL paragraph properties for Pashto/Dari/Arabic/Urdu lines."""
     from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml.ns import qn
+    from app.reports.rtl import contains_rtl
     doc = Document(); doc.add_heading("GLOBAL MEETING AI — Meeting Report", level=0)
+    def _rtl(par):
+        par.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        pPr = par._p.get_or_add_pPr()
+        bidi = pPr.makeelement(qn("w:bidi"), {}); pPr.append(bidi)
+        for run in par.runs:
+            rPr = run._r.get_or_add_rPr()
+            rtl_el = rPr.makeelement(qn("w:rtl"), {}); rPr.append(rtl_el)
     for line in build_report_text(meeting, summary).splitlines()[1:]:
-        if line.isupper() and len(line) < 40 and line.strip(): doc.add_heading(line.title(), level=1)
-        elif line.strip(): doc.add_paragraph(line)
+        if line.isupper() and len(line) < 40 and line.strip():
+            par = doc.add_heading(line.title(), level=1)
+        elif line.strip():
+            par = doc.add_paragraph(line)
+        else:
+            continue
+        if contains_rtl(line): _rtl(par)
     buf = io.BytesIO(); doc.save(buf); return buf.getvalue()

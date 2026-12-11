@@ -3,7 +3,7 @@ from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.core.database_url import normalize_database_url
 
-VERSION = "1.1.0"
+VERSION = "2.0.0"
 
 
 class Settings(BaseSettings):
@@ -40,6 +40,13 @@ class Settings(BaseSettings):
     reminder_hours_before: int = 24
     timezone: str = "Asia/Kabul"
     pdf_font_path: str = ""
+    # Web admin panel
+    admin_username: str = "admin"
+    admin_initial_password: str = ""
+    admin_password_hash: str = ""
+    session_secret: str = ""
+    admin_session_hours: int = 12
+    max_meeting_minutes: int = 180
 
     @model_validator(mode="before")
     @classmethod
@@ -53,6 +60,16 @@ class Settings(BaseSettings):
                 if ssl:
                     data["database_ssl"] = True
         return data
+
+    @model_validator(mode="after")
+    def _validate(self):
+        if self.run_mode not in ("bot", "api", "combined"):
+            raise ValueError(f"Invalid RUN_MODE={self.run_mode!r} (use bot|api|combined)")
+        if not (1 <= self.summary_interval_minutes <= 120):
+            raise ValueError("SUMMARY_INTERVAL_MINUTES must be 1..120")
+        if self.environment == "production" and self.admin_initial_password and len(self.admin_initial_password) < 10:
+            raise ValueError("ADMIN_INITIAL_PASSWORD must be at least 10 characters")
+        return self
 
     @property
     def gemini_key(self) -> str:
@@ -99,6 +116,7 @@ class Settings(BaseSettings):
             "database_ssl": self.database_ssl,
             "public_base_url": bool(self.public_base_url),
             "run_mode": self.run_mode,
+            "admin_panel_configured": bool(self.admin_initial_password or self.admin_password_hash),
             "environment": self.environment,
         }
 

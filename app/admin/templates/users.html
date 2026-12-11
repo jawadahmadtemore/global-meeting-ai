@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1>Users ({{ total }})</h1>
+<div class="card">
+<form method="get" action="/admin/users" class="filters">
+  <div><label>Search<input name="q" value="{{ q }}" placeholder="name, @username, telegram id"></label></div>
+  <div><label>Status<select name="status">
+    <option value="">all</option>
+    {% for s in ['active','deactivated','blocked'] %}<option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select></label></div>
+  <div><label>Plan<select name="plan_id">
+    <option value="">all</option>
+    {% for p in plans %}<option value="{{ p.id }}" {% if plan_id==p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+  </select></label></div>
+  <button type="submit">Filter</button>
+</form>
+<table><tr><th>ID</th><th>Name</th><th>Username</th><th>Telegram ID</th><th>Lang</th><th>Status</th><th>Role</th><th>Plan</th><th>Last active</th><th>Joined</th></tr>
+{% for u in users %}<tr>
+  <td><a href="/admin/users/{{ u.id }}">{{ u.id }}</a></td><td>{{ u.first_name }}</td>
+  <td>{% if u.username %}@{{ u.username }}{% endif %}</td><td>{{ u.telegram_id }}</td><td>{{ u.language }}</td>
+  <td><span class="badge {% if u.status=='active' %}ok{% elif u.status=='blocked' %}bad{% else %}warn{% endif %}">{{ u.status }}</span></td>
+  <td>{{ u.role }}</td><td>{{ plan_names.get(u.plan_id, 'free (default)') }}</td>
+  <td class="small">{{ u.last_active_at or '—' }}</td><td class="small">{{ u.created_at }}</td></tr>
+{% else %}<tr><td colspan="10" class="muted">No users found.</td></tr>{% endfor %}
+</table>
+<div class="pager">
+  {% if page > 1 %}<a class="btn ghost" href="/admin/users?{{ qs }}&page={{ page-1 }}">← Prev</a>{% endif %}
+  <span>Page {{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a class="btn ghost" href="/admin/users?{{ qs }}&page={{ page+1 }}">Next →</a>{% endif %}
+</div>
+</div>
+{% endblock %}

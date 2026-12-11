@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}User {{ detail.user.id }}{% endblock %}
+{% block content %}
+{% set u = detail.user %}
+<h1>User #{{ u.id }} — {{ u.first_name }}{% if u.username %} (@{{ u.username }}){% endif %}</h1>
+<div class="card">
+<table>
+<tr><th>Telegram ID</th><td>{{ u.telegram_id }}</td><th>Status</th><td><span class="badge {% if u.status=='active' %}ok{% elif u.status=='blocked' %}bad{% else %}warn{% endif %}">{{ u.status }}</span></td></tr>
+<tr><th>Role</th><td>{{ u.role }}</td><th>Language</th><td>{{ u.language }}</td></tr>
+<tr><th>Plan</th><td>{{ detail.plan.name if detail.plan else 'free (default)' }}</td><th>Joined</th><td>{{ u.created_at }}</td></tr>
+<tr><th>Last active</th><td>{{ u.last_active_at or '—' }}</td><th>Retention days</th><td>{{ u.retention_days }}</td></tr>
+{% if detail.usage %}<tr><th>Usage this month</th><td colspan="3">{{ detail.usage.meetings_used }}/{{ detail.usage.meetings_limit }} meetings · {{ detail.usage.minutes_used }}/{{ detail.usage.minutes_limit }} minutes (plan: {{ detail.usage.plan }})</td></tr>{% endif %}
+</table>
+</div>
+
+{% if 'users.manage' in perms or 'users.role' in perms or 'users.plan' in perms or 'users.delete' in perms %}
+<div class="card"><h2>Actions</h2>
+{% if 'users.manage' in perms %}
+{% for action,label in [('activate','Activate'),('deactivate','Deactivate'),('block','Block'),('unblock','Unblock')] %}
+<form class="inline" method="post" action="/admin/users/{{ u.id }}/action">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="action" value="{{ action }}">
+  <button type="submit" class="ghost">{{ label }}</button>
+</form>
+{% endfor %}
+{% endif %}
+{% if 'users.role' in perms %}
+<form method="post" action="/admin/users/{{ u.id }}/action" style="margin-top:1rem">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="action" value="set_role">
+  <label>Bot user role<select name="role">
+    {% for r in user_roles %}<option value="{{ r }}" {% if u.role==r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+  </select></label>
+  <button type="submit">Save role</button>
+</form>
+{% endif %}
+{% if 'users.plan' in perms %}
+<form method="post" action="/admin/users/{{ u.id }}/action">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="action" value="set_plan">
+  <label>Subscription plan<select name="plan_id">
+    <option value="">free (default)</option>
+    {% for p in plans %}<option value="{{ p.id }}" {% if u.plan_id==p.id %}selected{% endif %}>{{ p.name }} — {{ p.meetings_per_month }} meetings / {{ p.minutes_per_month }} min per month</option>{% endfor %}
+  </select></label>
+  <button type="submit">Save plan</button>
+</form>
+{% endif %}
+{% if 'users.delete' in perms %}
+<form method="post" action="/admin/users/{{ u.id }}/action" onsubmit="return confirm('Delete ALL data for this user? This cannot be undone.')" style="margin-top:1rem">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="action" value="delete_data">
+  <label>Type DELETE to confirm<input name="confirm" placeholder="DELETE"></label>
+  <button type="submit" class="danger">Delete user data</button>
+</form>
+{% endif %}
+</div>
+{% endif %}
+
+<div class="card"><h2>Meetings</h2>
+<table><tr><th>ID</th><th>Title</th><th>Platform</th><th>Status</th><th>Minutes</th><th>Created</th></tr>
+{% for m in detail.meetings %}<tr><td><a href="/admin/meetings/{{ m.id }}">{{ m.id }}</a></td><td>{{ m.title }}</td><td>{{ m.platform }}</td><td><span class="badge">{{ m.status }}</span></td><td>{{ m.duration_minutes }}</td><td class="small">{{ m.created_at }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No meetings.</td></tr>{% endfor %}
+</table></div>
+
+<div class="card"><h2>Recent API usage</h2>
+<table><tr><th>When</th><th>Provider</th><th>Model</th><th>Kind</th><th>Minutes</th><th>Tokens</th><th>Cost USD</th></tr>
+{% for a in detail.api_usage %}<tr><td class="small">{{ a.created_at }}</td><td>{{ a.provider }}</td><td>{{ a.model }}</td><td>{{ a.kind }}</td><td>{{ a.minutes }}</td><td>{{ a.tokens }}</td><td>{{ a.cost_usd }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No API usage recorded.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -7,9 +7,14 @@ Arabic, Urdu and more → final report with summary, decisions, tasks,
 questions → export PDF / DOCX / TXT. No provider key? Send an audio file and
 get the same report.
 
-**Version 1.1.0** — free Gemini AI, Pashto/Dari/English UI, free Neon
-Postgres, scheduled meetings, smart Q&A over history, task reminders,
-RTL-shaped PDF export.
+**Version 2.0.0** — everything in v1.1 (free Gemini AI, Pashto/Dari/English
+UI, free Neon Postgres, scheduled meetings, smart Q&A, task reminders, RTL
+PDF) **plus a professional web Admin Panel** at `/admin`: overview stats,
+user management, meeting management, live monitoring, API/service settings
+with masked secrets, bot settings, audit logs, backup/restore, and role-based
+access (super admin / administrator / moderator / support / analyst).
+Subscription plans (free/basic/professional/enterprise) with monthly meeting
+and minute limits are enforced by the bot. No payments are integrated.
 
 > ⚠️ **Honest status:** This code is complete and tested offline, but it is
 > **not operational until you add your own credentials** (BotFather token,
@@ -18,7 +23,8 @@ RTL-shaped PDF export.
 > See `docs/MEETING_INTEGRATION.md`.
 
 ## Commands
-`/start /help /newmeeting /schedule /schedules /ask /mystatus /meetings /history /settings /language /export /cancel /admin`
+`/start /help /newmeeting /schedule /schedules /ask /mystatus /meetings /history /profile /settings /language /export /cancel /admin`
+Meeting history is paginated (5 per page, Prev/Next buttons).
 Plus: send any audio/voice file for transcription.
 
 ## Paid / third-party services required
@@ -126,6 +132,9 @@ RUN_MIGRATIONS=true
 SUMMARY_INTERVAL_MINUTES=5
 DEFAULT_LANGUAGE=ps
 RETENTION_DAYS=90
+ADMIN_USERNAME=admin
+ADMIN_INITIAL_PASSWORD=<long password, remove after first login>
+SESSION_SECRET=<long random string>
 ENVIRONMENT=production
 LOG_LEVEL=INFO
 REMINDER_HOURS_BEFORE=24
@@ -133,6 +142,36 @@ TIMEZONE=Asia/Kabul
 PDF_FONT_PATH=
 ```
 Each one separately in Render: service → Environment → Add Environment Variable.
+
+## 8) Web Admin Panel (`/admin`)
+Open `https://YOUR-SERVICE.onrender.com/admin` in your phone browser.
+
+**First login setup (important):**
+1. In Render → your service → Environment, set:
+   - `ADMIN_USERNAME=admin`
+   - `ADMIN_INITIAL_PASSWORD=` a long password (10+ characters) only you know
+   - `SESSION_SECRET=` a long random string (type 40+ random characters)
+2. Save and redeploy. Open `/admin`, log in with that username/password.
+   The first super-admin account is created automatically.
+3. Inside the panel, change your password (Admins section), then **remove
+   `ADMIN_INITIAL_PASSWORD` from Render** and redeploy.
+4. Never share the admin password or put it in GitHub/chat.
+
+Panel sections: Overview, Users (search, block, roles, plans, delete data),
+Meetings (transcripts, summaries, cancel/retry, export), Live Monitoring,
+Services (masked keys, connection tests, usage/cost), Bot Settings
+(maintenance mode, languages, summary interval, limits — saved in DB and read
+by the bot), Audit Logs, Backup/Restore (JSON export; restore needs
+super-admin + typing RESTORE; treat backup files as secrets), Admins & roles.
+
+**Architecture rule:** ONE Telegram polling instance only. Free path =
+`RUN_MODE=combined` web service (bot + API + admin together, sleeps when idle).
+Paid split = web `RUN_MODE=api` + worker `RUN_MODE=bot`. Never both polling.
+
+**Estimated monthly cost:** Gemini free tier $0 (rate limits apply) +
+Neon free $0 + Render free web $0 (sleeps) = **$0 to start**. Optional:
+Render worker ~$7/mo, Recall.ai paid per meeting hour (check recall.ai),
+OpenAI paid usage if you choose it instead of Gemini.
 
 ## Local run / Docker
 ```bash
@@ -143,6 +182,14 @@ pip install -r requirements.txt
 python -m app.main
 pytest -q
 ```
+
+## Security
+Secrets only in environment variables; admin passwords are PBKDF2-hashed;
+sessions are signed, HttpOnly cookies; forms use CSRF tokens; login locks
+after repeated failures; every admin action is audit-logged; user data is
+isolated per Telegram account; webhook secret is compared in constant time
+and duplicate webhook events are processed once. Keep your GitHub repository
+**private** and never commit a real `.env`.
 
 ## Limitations
 - Live join needs Recall.ai (paid) + host admission; orgs may block bots.
@@ -160,6 +207,14 @@ Docs: `docs/ARCHITECTURE.md`, `docs/MEETING_INTEGRATION.md`,
 `docs/PRIVACY_CONSENT.md`, `docs/TROUBLESHOOTING.md`.
 
 ## Changelog
+### v2.0.0
+Web admin panel with RBAC, user/meeting management, live monitoring, service
+settings with masked secrets, bot settings in DB, audit logs, JSON
+backup/restore; subscription plans + limits; /profile; paginated history;
+maintenance/blocked enforcement; webhook deduplication; duplicate final
+report guard; migration failures now stop startup; dependency pin fix
+(pydantic-settings); extended AI analysis (executive summary, risks,
+unresolved issues, follow-up, Q&A); DOCX RTL. See `docs/AUDIT_V2.md`.
 ### v1.1.0
 - Free Google Gemini AI provider (`GOOGLE_API_KEY`, `AI_PROVIDER=auto|gemini|openai`)
   for transcription, summaries, translation, and Q&A; OpenAI still supported.

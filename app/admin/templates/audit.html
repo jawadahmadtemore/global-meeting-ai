@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1>Audit log ({{ total }})</h1>
+<div class="card">
+<form method="get" action="/admin/audit" class="filters">
+  <div><label>Action<input name="action" value="{{ action }}" placeholder="admin.login"></label></div>
+  <div><label>Actor<input name="actor" value="{{ actor }}" placeholder="username"></label></div>
+  <button type="submit">Filter</button>
+</form>
+<table><tr><th>ID</th><th>When</th><th>Actor</th><th>Telegram ID</th><th>Action</th><th>Detail</th><th>IP</th></tr>
+{% for a in rows %}<tr><td>{{ a.id }}</td><td class="small">{{ a.created_at }}</td><td>{{ a.actor }}</td><td>{{ a.telegram_id }}</td><td>{{ a.action }}</td><td class="small">{{ a.detail }}</td><td class="small">{{ a.ip }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No audit entries found.</td></tr>{% endfor %}
+</table>
+<div class="pager">
+  {% if page > 1 %}<a class="btn ghost" href="/admin/audit?{{ qs }}&page={{ page-1 }}">← Prev</a>{% endif %}
+  <span>Page {{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a class="btn ghost" href="/admin/audit?{{ qs }}&page={{ page+1 }}">Next →</a>{% endif %}
+</div>
+</div>
+{% endblock %}

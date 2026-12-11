@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Services{% endblock %}
+{% block content %}
+<h1>Services &amp; configuration</h1>
+{% if result %}<div class="{% if result.ok %}msg{% else %}err{% endif %}">Test <strong>{{ result.service }}</strong>: {{ result.detail }}</div>{% endif %}
+<div class="card"><h2>Configuration status (masked)</h2>
+<table><tr><th>Setting</th><th>Status</th></tr>
+{% for row in config %}<tr><td>{{ row.name }}</td><td><span class="badge {% if row.set %}ok{% else %}warn{% endif %}">{{ row.hint }}</span></td></tr>{% endfor %}
+</table>
+<p class="muted small">Secret values are never shown in full — at most the last 4 characters.</p>
+</div>
+<div class="card"><h2>Connectivity tests</h2>
+<p class="muted small">Each test makes one real lightweight request and reports the honest result.</p>
+{% for svc in ['database','redis','telegram','gemini','openai','recall'] %}
+<form class="inline" method="post" action="/admin/services/test">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="service" value="{{ svc }}">
+  <button type="submit" class="ghost" {% if 'services.test' not in perms %}disabled title="No permission"{% endif %}>Test {{ svc }}</button>
+</form>
+{% endfor %}
+</div>
+<div class="card"><h2>API usage &amp; estimated cost (all time, by provider)</h2>
+<table><tr><th>Provider</th><th>Calls</th><th>Minutes</th><th>Tokens</th><th>Cost USD</th></tr>
+{% for u in usage %}<tr><td>{{ u.provider }}</td><td>{{ u.calls }}</td><td>{{ u.minutes }}</td><td>{{ u.tokens }}</td><td>{{ u.cost_usd }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No API usage recorded.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Backup{% endblock %}
+{% block content %}
+<h1>Backup &amp; restore</h1>
+<div class="card">
+<p>Export downloads a JSON file with all database tables. Backup files contain
+admin password <em>hashes</em> so logins survive a restore — <strong>treat backup
+files as secrets</strong> and store them privately. Old backups should be deleted
+after the backup retention period set in Settings (default 30 days); for large
+production Postgres databases also keep <code>pg_dump</code> backups.</p>
+{% if 'backup.create' in perms %}
+<form method="post" action="/admin/backup/create">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit">Create &amp; download backup (JSON)</button>
+</form>
+{% endif %}
+</div>
+<div class="card"><h2>Previous backups</h2>
+<table><tr><th>ID</th><th>Filename</th><th>Size (bytes)</th><th>Kind</th><th>Created by</th><th>When</th></tr>
+{% for b in backups %}<tr><td>{{ b.id }}</td><td>{{ b.filename }}</td><td>{{ b.size_bytes }}</td><td>{{ b.kind }}</td><td>{{ b.created_by }}</td><td class="small">{{ b.created_at }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No backups recorded yet.</td></tr>{% endfor %}
+</table></div>
+{% if 'backup.restore' in perms %}
+<div class="card"><h2>Restore (super_admin only)</h2>
+<p class="err">Restore <strong>replaces</strong> current table contents with the backup file. This cannot be undone.</p>
+<form method="post" action="/admin/backup/restore" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Backup JSON file<input type="file" name="file" accept=".json,application/json" required></label>
+  <label>Type RESTORE to confirm<input name="confirm" placeholder="RESTORE" required></label>
+  <button type="submit" class="danger">Restore backup</button>
+</form>
+</div>
+{% endif %}
+{% endblock %}

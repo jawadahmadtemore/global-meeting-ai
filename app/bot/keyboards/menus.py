@@ -13,7 +13,8 @@ def main_menu(is_admin=False, lang="ps"):
          InlineKeyboardButton(text=t(lang, "btn_meetings"), callback_data="meetings")],
         [InlineKeyboardButton(text=t(lang, "btn_settings"), callback_data="settings"),
          InlineKeyboardButton(text=t(lang, "btn_language"), callback_data="language")],
-        [InlineKeyboardButton(text=t(lang, "btn_help"), callback_data="help")],
+        [InlineKeyboardButton(text=t(lang, "btn_profile"), callback_data="profile"),
+         InlineKeyboardButton(text=t(lang, "btn_help"), callback_data="help")],
     ]
     if is_admin:
         rows.append([InlineKeyboardButton(text=t(lang, "btn_admin"), callback_data="admin")])
@@ -83,3 +84,36 @@ def admin_keyboard(lang="ps"):
         [InlineKeyboardButton(text="🔧 Config Status", callback_data="admin_config"),
          InlineKeyboardButton(text=t(lang, "btn_main_menu"), callback_data="menu")],
     ])
+
+
+def pagination_row(kind, page, total_pages, lang="ps"):
+    """Prev / page-indicator / Next row. page is 0-based; callbacks are
+    'page:{kind}:{n}' with a 0-based target page (kind: meetings|history)."""
+    row = []
+    if page > 0:
+        row.append(InlineKeyboardButton(text=t(lang, "btn_prev"),
+                                        callback_data=f"page:{kind}:{page - 1}"))
+    row.append(InlineKeyboardButton(
+        text=t(lang, "page", page=page + 1, total=max(total_pages, 1)),
+        callback_data="page:noop"))
+    if page < total_pages - 1:
+        row.append(InlineKeyboardButton(text=t(lang, "btn_next"),
+                                        callback_data=f"page:{kind}:{page + 1}"))
+    return row
+
+
+def pagination_keyboard(kind, page, total_pages, lang="ps"):
+    return InlineKeyboardMarkup(inline_keyboard=[pagination_row(kind, page, total_pages, lang)])
+
+
+def meetings_page_keyboard(meetings, kind, page, total_pages, lang="ps"):
+    """One button per meeting (opens its full actions via 'meeting:{id}'),
+    plus the pagination row when there is more than one page."""
+    rows = []
+    for m in meetings:
+        title = (getattr(m, "title", "") or "Meeting")[:40]
+        rows.append([InlineKeyboardButton(text=f"#{m.id} {title}",
+                                          callback_data=f"meeting:{m.id}")])
+    if total_pages > 1:
+        rows.append(pagination_row(kind, page, total_pages, lang))
+    return InlineKeyboardMarkup(inline_keyboard=rows)
