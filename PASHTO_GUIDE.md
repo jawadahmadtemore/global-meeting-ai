@@ -75,3 +75,77 @@ SESSION_SECRET=
 - غږ نه لیکل کېږي: `GOOGLE_API_KEY` وګوره
 - ژوندۍ غونډه نه ننوځي: Recall.ai کیلي او د کوربه اجازه پکار ده
 - پاسورډ/کیلي هېڅکله په چټ یا GitHub کې مه اچوه؛ ریپو Private ساته
+
+## په Termux کې چلول (د ازموینې لپاره)
+
+په موبایل کې بوټ چلېدای شي. ډیټابېس SQLite دی، نو Neon ته اړتیا نشته.
+
+### مخکې له پیل — ۳ شیان چمتو کړه
+1. **Bot Token** — په Telegram کې `@BotFather` → `/newbot`
+2. **Gemini کیلي (وړیا)** — `aistudio.google.com/apikey` → Create API key
+3. **خپل Telegram ID** — `@userinfobot` → `/start`
+
+درې واړه په Notes کې وساته، په چټ یا GitHub کې یې مه اچوه.
+
+### ګام ۱ — پروژه واخله
+```bash
+pkg update -y
+pkg install git python clang rust make libffi openssl -y
+termux-setup-storage
+cd ~
+git clone https://github.com/YOUR_GITHUB_USERNAME/global-meeting-ai.git
+cd global-meeting-ai
+```
+
+### ګام ۲ — اړین پروګرامونه انسټال کړه
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+دا به څو دقیقې ونیسي.
+
+### ګام ۳ — .env فایل جوړ کړه
+په لاندې بلاک کې خپل Token، ID، Gemini کیلي او یو اوږد پاسورډ ولیکه، بیا یې ټول کاپي-پېسټ کړه:
+```bash
+cat > .env <<'ENVEOF'
+TELEGRAM_BOT_TOKEN=YOUR_BOT_TOKEN
+ADMIN_TELEGRAM_IDS=YOUR_TELEGRAM_ID
+DATABASE_URL=sqlite+aiosqlite:///./global_meeting_ai.db
+AI_PROVIDER=auto
+GOOGLE_API_KEY=YOUR_GEMINI_KEY
+GEMINI_MODEL=gemini-2.0-flash
+RUN_MODE=combined
+HOST=127.0.0.1
+PORT=8000
+RUN_MIGRATIONS=true
+DEFAULT_LANGUAGE=ps
+TIMEZONE=Asia/Kabul
+ADMIN_USERNAME=admin
+ADMIN_INITIAL_PASSWORD=YOUR_LONG_PASSWORD
+SESSION_SECRET=YOUR_LONG_SECRET_CODE
+ENVEOF
+```
+
+### ګام ۴ — بوټ وچلوه
+```bash
+termux-wake-lock
+python -m app.main
+```
+Termux مه بندوه. د بندولو لپاره **Ctrl + C** ووهه.
+
+### ګام ۵ — وازمایه
+1. په Telegram کې خپل بوټ ته `/start` ولېږه
+2. یو غږیز پیغام (Voice) ور ولېږه — باید یې ولیکي او لنډیز درکړي
+3. Admin Panel: په Chrome کې `http://127.0.0.1:8000/admin` خلاص کړه (Username: `admin`)
+
+### بیا چلولو لپاره
+```bash
+cd ~/global-meeting-ai
+python -m app.main
+```
+
+### یادونې
+- `.env` هېڅکله په GitHub مه پورته کوه
+- په Termux کې ژوندۍ غونډه (Zoom/Meet) نه چلېږي، ځکه عامه لینک نشته — د غږ فایل برخه چلېږي
+- موبایل باید چالان او انټرنېټ ولري
+- د ۲۴ ساعته چلولو لپاره Render یا VPS وکاروه (پورته لارښود وګوره)
