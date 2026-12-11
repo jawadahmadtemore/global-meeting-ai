@@ -27,7 +27,7 @@ Plus: send any audio/voice file for transcription.
 | GitHub | code hosting | Free |
 
 > ⚠️ If your Render free Postgres slot is already used (for example by
-> `youtube-katta-ai-db`), you cannot create a second free Postgres. Options:
+> `another-project-db`), you cannot create a second free Postgres. Options:
 > delete the old DB (data loss!), upgrade to a paid DB, or reuse an existing
 > database with a separate database name if your plan allows.
 
@@ -51,18 +51,18 @@ On github.com (phone browser): New repository → name `global-meeting-ai` →
 Public or Private → **do not** add README → Create.
 
 ## 4) Upload to GitHub from Termux (copy-paste all)
-Replace `jawadahmadtemore` if your username differs. GitHub password = a
+Replace `YOUR_GITHUB_USERNAME` with your own GitHub username. GitHub password = a
 Personal Access Token (Settings → Developer settings → Tokens, `repo` scope),
 never your account password, and never paste tokens in chat.
 ```bash
 cd ~/storage/downloads/global-meeting-ai
 git init
 git branch -M main
-git config user.name "jawadahmadtemore"
-git config user.email "jawadahmadtemore@gmail.com"
+git config user.name "YOUR_GITHUB_USERNAME"
+git config user.email "your-email@example.com"
 git add .
 git commit -m "GLOBAL MEETING AI v1.0"
-git remote add origin https://github.com/jawadahmadtemore/global-meeting-ai.git
+git remote add origin https://github.com/YOUR_GITHUB_USERNAME/global-meeting-ai.git
 git push -u origin main
 ```
 

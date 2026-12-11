@@ -2,7 +2,7 @@
 # Free path: use ONLY the web service (RUN_MODE=combined) — it sleeps after
 # ~15 min idle on free tier, so the bot may be slow to wake.
 # Also: Render free tier allows ONE free Postgres. If you already used it
-# (e.g. youtube-katta-ai-db), delete/upgrade or pay for another database.
+# (e.g. another-project-db), delete/upgrade or pay for another database.
 databases:
   - name: global-meeting-ai-db
     databaseName: global_meeting_ai
